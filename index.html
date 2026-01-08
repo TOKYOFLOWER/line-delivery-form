@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>お届け先入力 - 銀座東京フラワー</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+      background: linear-gradient(135deg, #fce4ec 0%, #fff3e0 100%);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    
+    .header {
+      text-align: center;
+      padding: 20px 0;
+    }
+    
+    .header h1 {
+      font-size: 20px;
+      color: #c62828;
+      margin-bottom: 8px;
+    }
+    
+    .header p {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .logo {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 12px;
+      background: #c62828;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 24px;
+    }
+    
+    .form-card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      margin-bottom: 16px;
+    }
+    
+    .section-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #c62828;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 6px;
+    }
+    
+    .form-group label .required {
+      color: #c62828;
+      font-size: 12px;
+      margin-left: 4px;
+    }
+    
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #c62828;
+    }
+    
+    .form-group select {
+      background: white url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23666"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 12px center;
+      background-size: 20px;
+    }
+    
+    .zip-row {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .zip-row input {
+      flex: 1;
+    }
+    
+    .zip-row button {
+      padding: 14px 16px;
+      background: #f5f5f5;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 14px;
+      color: #333;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    
+    .zip-row button:active {
+      background: #e0e0e0;
+    }
+    
+    .submit-btn {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, #c62828 0%, #d32f2f 100%);
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(198, 40, 40, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .submit-btn:active {
+      transform: scale(0.98);
+    }
+    
+    .submit-btn:disabled {
+      background: #ccc;
+      box-shadow: none;
+    }
+    
+    .note {
+      font-size: 12px;
+      color: #888;
+      margin-top: 6px;
+    }
+    
+    .success-screen {
+      display: none;
+      text-align: center;
+      padding: 60px 20px;
+    }
+    
+    .success-screen.show {
+      display: block;
+    }
+
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 24px;
+      background: #4caf50;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 40px;
+    }
+    
+    .success-screen h2 {
+      font-size: 24px;
+      color: #333;
+      margin-bottom: 12px;
+    }
+    
+    .success-screen p {
+      font-size: 16px;
+      color: #666;
+      line-height: 1.6;
+    }
+    
+    .form-container.hide {
+      display: none;
+    }
+    
+    .loading {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255,255,255,0.9);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    
+    .loading.show {
+      display: flex;
+    }
+    
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid #f0f0f0;
+      border-top-color: #c62828;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .error-msg {
+      background: #ffebee;
+      color: #c62828;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    
+    .error-msg.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+  </div>
+
+  <div class="container">
+    <div class="header">
+      <div class="logo">🌸</div>
+      <h1>銀座東京フラワー</h1>
+      <p>お届け先情報をご入力ください</p>
+    </div>
+
+    <div class="form-container" id="formContainer">
+      <div class="error-msg" id="errorMsg"></div>
+
+      <div class="form-card">
+        <div class="section-title">📦 お届け先情報</div>
+        
+        <div class="form-group">
+          <label>お名前<span class="required">必須</span></label>
+          <input type="text" id="recipientName" placeholder="山田 太郎">
+        </div>
+        
+        <div class="form-group">
+          <label>フリガナ<span class="required">必須</span></label>
+          <input type="text" id="recipientKana" placeholder="ヤマダ タロウ">
+        </div>
+        
+        <div class="form-group">
+          <label>郵便番号<span class="required">必須</span></label>
+          <div class="zip-row">
+            <input type="tel" id="zipcode" placeholder="1040061" maxlength="8">
+            <button type="button" id="searchBtn">住所検索</button>
+          </div>
+          <p class="note">ハイフンなしで入力してください</p>
+        </div>
+        
+        <div class="form-group">
+          <label>住所<span class="required">必須</span></label>
+          <input type="text" id="address" placeholder="東京都中央区銀座1-20-2">
+        </div>
+        
+        <div class="form-group">
+          <label>建物名・部屋番号</label>
+          <input type="text" id="building" placeholder="○○マンション 101号室">
+        </div>
+        
+        <div class="form-group">
+          <label>電話番号<span class="required">必須</span></label>
+          <input type="tel" id="tel" placeholder="09012345678">
+          <p class="note">ハイフンなしで入力してください</p>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="section-title">🚚 配送について</div>
+        
+        <div class="form-group">
+          <label>配達希望日<span class="required">必須</span></label>
+          <input type="date" id="deliveryDate">
+        </div>
+        
+        <div class="form-group">
+          <label>配達時間帯<span class="required">必須</span></label>
+          <select id="deliveryTime">
+            <option value="">選択してください</option>
+            <option value="指定なし">指定なし</option>
+            <option value="午前中">午前中</option>
+            <option value="14時-16時">14時-16時</option>
+            <option value="16時-18時">16時-18時</option>
+            <option value="18時-20時">18時-20時</option>
+            <option value="19時-21時">19時-21時</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label>商品<span class="required">必須</span></label>
+          <select id="productName">
+            <option value="">選択してください</option>
+            <option value="生花">生花</option>
+            <option value="花束">花束</option>
+            <option value="アレンジメント">アレンジメント</option>
+            <option value="フラワーギフト">フラワーギフト</option>
+            <option value="他">他</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="submit-btn" id="submitBtn">送信する</button>
+    </div>
+
+    <div class="success-screen" id="successScreen">
+      <div class="form-card">
+        <div class="success-icon">✓</div>
+        <h2>登録完了</h2>
+        <p>お届け先情報を受け付けました。<br>ご利用ありがとうございます。</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== 設定 ==========
+    var GAS_URL = 'https://script.google.com/macros/s/AKfycbyKTV6DEP92UDKFj9nXaINytJeFhGbnaN7Jisf2oEfHlVLxRGoRYWU2Q-F2HfjPOJ7Gow/exec';
+    var LIFF_ID = '2008844343-OHbEPo0Z';
+    // ==========================
+    
+    // 初期化
+    document.addEventListener('DOMContentLoaded', function() {
+      // 配達希望日の最小日付を設定（翌日以降）
+      var tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      var minDate = tomorrow.toISOString().split('T')[0];
+      document.getElementById('deliveryDate').setAttribute('min', minDate);
+      
+      // ボタンイベント設定
+      document.getElementById('searchBtn').addEventListener('click', searchAddress);
+      document.getElementById('submitBtn').addEventListener('click', submitForm);
+      
+      // LIFF初期化
+      initializeLiff();
+    });
+    
+    // LIFF初期化
+    function initializeLiff() {
+      liff.init({ liffId: LIFF_ID })
+        .then(function() {
+          console.log('LIFF initialized');
+        })
+        .catch(function(error) {
+          console.error('LIFF init error:', error);
+        });
+    }
+    
+    // 住所検索（JSONP）
+    function searchAddress() {
+      var zipcodeInput = document.getElementById('zipcode').value;
+      var zipcode = zipcodeInput.replace(/[^0-9]/g, '');
+      
+      if (zipcode.length !== 7) {
+        showError('郵便番号は7桁で入力してください');
+        return;
+      }
+      
+      showLoading(true);
+      
+      // 既存のスクリプトを削除
+      var oldScript = document.getElementById('zipScript');
+      if (oldScript) {
+        oldScript.remove();
+      }
+      
+      // 郵便番号APIを呼び出し（JSONP）
+      var script = document.createElement('script');
+      script.id = 'zipScript';
+      script.src = 'https://zipcloud.ibsnet.co.jp/api/search?zipcode=' + zipcode + '&callback=handleZipResult';
+      document.body.appendChild(script);
+    }
+    
+    // 郵便番号API結果処理
+    window.handleZipResult = function(data) {
+      showLoading(false);
+      
+      if (data.results && data.results.length > 0) {
+        var result = data.results[0];
+        var address = result.address1 + result.address2 + result.address3;
+        document.getElementById('address').value = address;
+        hideError();
+      } else {
+        showError('住所が見つかりませんでした');
+      }
+    };
+    
+    // フォーム送信
+    function submitForm() {
+      // バリデーション
+      var recipientName = document.getElementById('recipientName').value.trim();
+      var recipientKana = document.getElementById('recipientKana').value.trim();
+      var zipcode = document.getElementById('zipcode').value.trim();
+      var address = document.getElementById('address').value.trim();
+      var building = document.getElementById('building').value.trim();
+      var tel = document.getElementById('tel').value.trim();
+      var deliveryDate = document.getElementById('deliveryDate').value;
+      var deliveryTime = document.getElementById('deliveryTime').value;
+      var productName = document.getElementById('productName').value;
+      
+      if (!recipientName) {
+        showError('お名前を入力してください');
+        return;
+      }
+      if (!recipientKana) {
+        showError('フリガナを入力してください');
+        return;
+      }
+      if (!zipcode || zipcode.replace(/[^0-9]/g, '').length !== 7) {
+        showError('郵便番号を正しく入力してください');
+        return;
+      }
+      if (!address) {
+        showError('住所を入力してください');
+        return;
+      }
+      if (!tel || tel.replace(/[^0-9]/g, '').length < 10) {
+        showError('電話番号を正しく入力してください');
+        return;
+      }
+      if (!deliveryDate) {
+        showError('配達希望日を選択してください');
+        return;
+      }
+      if (!deliveryTime) {
+        showError('配達時間帯を選択してください');
+        return;
+      }
+      if (!productName) {
+        showError('商品を選択してください');
+        return;
+      }
+      
+      showLoading(true);
+      hideError();
+      
+      var formData = {
+        recipientName: recipientName,
+        recipientKana: recipientKana,
+        zipcode: zipcode.replace(/[^0-9]/g, ''),
+        address: address,
+        building: building,
+        tel: tel.replace(/[^0-9]/g, ''),
+        deliveryDate: deliveryDate,
+        deliveryTime: deliveryTime,
+        productName: productName
+      };
+      
+      // GASにPOST送信（text/plainでCORS回避）
+      fetch(GAS_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+        },
+        body: JSON.stringify(formData)
+      })
+      .then(function(response) {
+        return response.json();
+      })
+      .then(function(result) {
+        showLoading(false);
+        
+        if (result.success) {
+          // 成功画面表示
+          document.getElementById('formContainer').classList.add('hide');
+          document.getElementById('successScreen').classList.add('show');
+          
+          // LINEメッセージ送信（LIFF内の場合）
+          try {
+            if (liff.isInClient()) {
+              liff.sendMessages([{
+                type: 'text',
+                text: '【お届け先登録完了】\nお届け先: ' + recipientName + ' 様\n配達希望日: ' + deliveryDate + '\n商品: ' + productName
+              }]).then(function() {
+                setTimeout(function() {
+                  liff.closeWindow();
+                }, 3000);
+              }).catch(function(err) {
+                console.error('Send message error:', err);
+              });
+            }
+          } catch (e) {
+            console.log('Not in LIFF client');
+          }
+        } else {
+          showError(result.error || '登録に失敗しました');
+        }
+      })
+      .catch(function(error) {
+        showLoading(false);
+        console.error('Submit error:', error);
+        showError('送信に失敗しました。もう一度お試しください。');
+      });
+    }
+    
+    // ローディング表示
+    function showLoading(show) {
+      var loadingEl = document.getElementById('loading');
+      if (show) {
+        loadingEl.classList.add('show');
+      } else {
+        loadingEl.classList.remove('show');
+      }
+    }
+    
+    // エラー表示
+    function showError(message) {
+      var errorEl = document.getElementById('errorMsg');
+      errorEl.textContent = message;
+      errorEl.classList.add('show');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    
+    // エラー非表示
+    function hideError() {
+      document.getElementById('errorMsg').classList.remove('show');
+    }
+  </script>
+</body>
+</html>
