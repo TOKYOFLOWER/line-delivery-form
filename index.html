@@ -347,6 +347,9 @@
       </div>
     </div>
   </div>
+  
+  <!-- 隠しiframe（フォーム送信用） -->
+  <iframe id="submitFrame" name="submitFrame" style="display:none;"></iframe>
 
   <script>
     // ========== 設定 ==========
@@ -368,7 +371,23 @@
       
       // LIFF初期化
       initializeLiff();
+      
+      // URLパラメータ確認（成功時のリダイレクト）
+      checkUrlParams();
     });
+    
+    // URLパラメータ確認
+    function checkUrlParams() {
+      var urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('success') === 'true') {
+        // 成功画面表示
+        document.getElementById('formContainer').classList.add('hide');
+        document.getElementById('successScreen').classList.add('show');
+        
+        // LINEメッセージ送信
+        sendLineMessage();
+      }
+    }
     
     // LIFF初期化
     function initializeLiff() {
@@ -469,7 +488,20 @@
       showLoading(true);
       hideError();
       
-      var formData = {
+      // ローカルストレージに保存（成功画面用）
+      localStorage.setItem('lastSubmit', JSON.stringify({
+        recipientName: recipientName,
+        deliveryDate: deliveryDate,
+        productName: productName
+      }));
+      
+      // 動的にフォームを作成して送信
+      var form = document.createElement('form');
+      form.method = 'POST';
+      form.action = GAS_URL;
+      form.target = 'submitFrame';
+      
+      var fields = {
         recipientName: recipientName,
         recipientKana: recipientKana,
         zipcode: zipcode.replace(/[^0-9]/g, ''),
@@ -478,54 +510,51 @@
         tel: tel.replace(/[^0-9]/g, ''),
         deliveryDate: deliveryDate,
         deliveryTime: deliveryTime,
-        productName: productName
+        productName: productName,
+        redirect: window.location.href.split('?')[0] + '?success=true'
       };
       
-      // GASにPOST送信（text/plainでCORS回避）
-      fetch(GAS_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8',
-        },
-        body: JSON.stringify(formData)
-      })
-      .then(function(response) {
-        return response.json();
-      })
-      .then(function(result) {
+      for (var key in fields) {
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = fields[key];
+        form.appendChild(input);
+      }
+      
+      document.body.appendChild(form);
+      form.submit();
+      document.body.removeChild(form);
+      
+      // 2秒後に成功画面表示（iframeからの応答を待つ）
+      setTimeout(function() {
         showLoading(false);
+        document.getElementById('formContainer').classList.add('hide');
+        document.getElementById('successScreen').classList.add('show');
+        sendLineMessage();
+      }, 2000);
+    }
+    
+    // LINEメッセージ送信
+    function sendLineMessage() {
+      try {
+        var lastSubmit = JSON.parse(localStorage.getItem('lastSubmit') || '{}');
         
-        if (result.success) {
-          // 成功画面表示
-          document.getElementById('formContainer').classList.add('hide');
-          document.getElementById('successScreen').classList.add('show');
-          
-          // LINEメッセージ送信（LIFF内の場合）
-          try {
-            if (liff.isInClient()) {
-              liff.sendMessages([{
-                type: 'text',
-                text: '【お届け先登録完了】\nお届け先: ' + recipientName + ' 様\n配達希望日: ' + deliveryDate + '\n商品: ' + productName
-              }]).then(function() {
-                setTimeout(function() {
-                  liff.closeWindow();
-                }, 3000);
-              }).catch(function(err) {
-                console.error('Send message error:', err);
-              });
-            }
-          } catch (e) {
-            console.log('Not in LIFF client');
-          }
-        } else {
-          showError(result.error || '登録に失敗しました');
+        if (liff.isInClient()) {
+          liff.sendMessages([{
+            type: 'text',
+            text: '【お届け先登録完了】\nお届け先: ' + (lastSubmit.recipientName || '') + ' 様\n配達希望日: ' + (lastSubmit.deliveryDate || '') + '\n商品: ' + (lastSubmit.productName || '')
+          }]).then(function() {
+            setTimeout(function() {
+              liff.closeWindow();
+            }, 2000);
+          }).catch(function(err) {
+            console.error('Send message error:', err);
+          });
         }
-      })
-      .catch(function(error) {
-        showLoading(false);
-        console.error('Submit error:', error);
-        showError('送信に失敗しました。もう一度お試しください。');
-      });
+      } catch (e) {
+        console.log('Not in LIFF client or error:', e);
+      }
     }
     
     // ローディング表示
